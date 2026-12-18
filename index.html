@@ -29,20 +29,23 @@
 
 <main id="top">
 
-  <!-- 1 · HERO — scroll orbits the Z4 (72-frame scroll-video).
-       No-JS / reduced-motion: static poster frame, normal-height hero.
-       JS + motion OK adds .orbit-on: tall track, sticky stage, canvas scrub. -->
+  <!-- 1 · HERO — inside-out tour through all 93 real listing photos.
+       No renders, no generated imagery: every frame is this car from its
+       albansmotors.co.uk listing, in listing order.
+       No-JS: static first photo. Reduced motion: static hero, slider steps
+       photos. JS + motion OK adds .tour-on: tall track, sticky stage,
+       canvas crossfade scrub. -->
   <section class="hero" id="hero" aria-label="Featured car: 2023 BMW Z4 M40i">
     <div class="hero-stage">
       <div class="hero-media">
-        <img id="heroPoster" src="assets/frames/frame-001.webp" alt="2023 BMW Z4 M40i in the Albans Motors showroom" fetchpriority="high">
+        <img id="heroPoster" src="assets/tour/photo-001.webp" alt="2023 BMW Z4 M40i in the Albans Motors showroom, first of its 93 listing photos" fetchpriority="high">
         <canvas id="heroCanvas" aria-hidden="true"></canvas>
         <div class="hero-shade" aria-hidden="true"></div>
       </div>
       <div class="wrap hero-inner" id="heroInner">
-        <p class="hero-kicker">Now on the lot in Hatfield</p>
+        <p class="hero-kicker">93 real photos · inside and out</p>
         <h1>The Z4 M40i<br>is waiting.</h1>
-        <p class="hero-line">2023 BMW Z4 3.0 M40i Auto sDrive. One owner, full BMW history, 8,100 miles.</p>
+        <p class="hero-line">2023 BMW Z4 3.0 M40i Auto sDrive. One owner, full BMW history, 8,100 miles. No renders — scroll through every photo from its listing.</p>
         <div class="hero-actions">
           <a class="btn btn-gold" href="https://albansmotors.co.uk/get-car-details?stockId=94207">See the Z4 — £42,999</a>
           <a class="btn btn-ghost" href="#lot">Browse the lot</a>
@@ -57,8 +60,16 @@
       <a class="hero-end" id="heroEnd" href="https://albansmotors.co.uk/get-car-details?stockId=94207">
         <strong>£42,999</strong><span>£200 reserves it — full details</span>
       </a>
-      <a class="scroll-cue" id="scrollCue" href="#lot" aria-label="Scroll down to walk around the Z4, then on to the lot"><span>Scroll — walk around it</span><i aria-hidden="true"></i></a>
-      <div class="orbit-progress" aria-hidden="true"><i id="orbitBar"></i></div>
+      <a class="scroll-cue" id="scrollCue" href="#lot" aria-label="Scroll down through the 93 real photos of the Z4, then on to the lot"><span>Scroll — inside and out</span><i aria-hidden="true"></i></a>
+      <div class="tour-hud" id="tourHud">
+        <div class="tour-meta">
+          <span class="tour-stage" id="tourStage">Outside · roof up</span>
+          <span class="tour-count" id="tourCount">1 / 93</span>
+        </div>
+        <input class="tour-slider" id="tourSlider" type="range" min="1" max="93" step="1" value="1"
+               aria-label="Scrub through the 93 real listing photos of the Z4">
+      </div>
+      <div class="tour-progress" aria-hidden="true"><i id="tourBar"></i></div>
     </div>
   </section>
 

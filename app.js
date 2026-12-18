@@ -198,36 +198,89 @@ function renderGallery() {
 /* ---------- scroll-linked hero + chapters ---------- */
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* Hero scroll-orbit: 72 frames from a generated 10s orbit video
-   (front three-quarter -> side profile -> rear three-quarter).
-   Scroll through the 340vh track maps to a frame drawn on canvas;
-   a lerp smooths the scrub. Frames preload progressively (first +
-   last, then every 6th, then the rest; Save-Data gets every 3rd)
-   and drawing uses the nearest loaded frame, so slow connections
-   still scrub at lower density. Poster frame sits underneath, so
-   no-JS / reduced-motion visitors get a static hero. */
-const ORBIT_FRAMES = 72;
-const orbitSrc = (i) => `assets/frames/frame-${String(i + 1).padStart(3, "0")}.webp`;
+/* Hero tour: all 93 real listing photos, in listing order, inside
+   and out. No generated imagery. Scroll through the tall track
+   crossfades photo to photo on canvas (subtle scale per photo);
+   the HUD slider scrubs manually (arrow keys when focused) and
+   shows stage + counter. Photos preload progressively (first,
+   last, stage starts, every 6th, then the rest; Save-Data gets
+   every 3rd) and drawing uses the nearest loaded photo.
+   Reduced motion: static-height hero, slider steps photos on the
+   poster image with no animation. No-JS: first photo static. */
+const TOUR_PHOTOS = 93;
+const TOUR_STAGES = [
+  [1, "Outside · roof up"],
+  [9, "Outside · roof down"],
+  [22, "Inside · open cabin"],
+  [28, "Engine bay and screen"],
+  [32, "Inside · seats and controls"],
+  [51, "Outside · wheels and details"],
+  [68, "Inside · seats, storage and doors"],
+  [81, "Rear details"],
+  [86, "Cockpit and screens"],
+];
+const tourSrc = (i) => `assets/tour/photo-${String(i + 1).padStart(3, "0")}.webp`;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const fadeBetween = (p, from, to) => clamp01((p - from) / (to - from));
+const stageFor = (photoNumber) => {
+  let label = TOUR_STAGES[0][1];
+  for (const [from, name] of TOUR_STAGES) if (photoNumber >= from) label = name;
+  return label;
+};
 
 function initHeroScroll() {
-  if (reducedMotion) return;
   const hero = $("hero");
   const canvas = $("heroCanvas");
-  const ctx = canvas.getContext("2d");
+  const poster = $("heroPoster");
   const inner = $("heroInner");
   const endPill = $("heroEnd");
   const cue = $("scrollCue");
-  const bar = $("orbitBar");
-  document.documentElement.classList.add("orbit-on");
+  const bar = $("tourBar");
+  const stageEl = $("tourStage");
+  const countEl = $("tourCount");
+  const slider = $("tourSlider");
+  document.documentElement.classList.add("tour-ready");
 
-  const frames = new Array(ORBIT_FRAMES).fill(null);
+  const photos = new Array(TOUR_PHOTOS).fill(null);
   let loadedCount = 0;
-  let drawnIndex = -1;
-  let target = 0;   /* where scroll says we should be, 0..1 */
+  let drawnKey = "";
+  let target = 0;   /* scroll position in tour, 0..1 */
   let display = 0;  /* lerped value actually drawn */
   let rafId = null;
+  let sliderHeld = false;
+
+  function renderMeta(pos) {
+    const n = Math.min(TOUR_PHOTOS, Math.max(1, Math.round(pos) + 1));
+    const stage = stageFor(n);
+    if (countEl.textContent !== `${n} / ${TOUR_PHOTOS}`) countEl.textContent = `${n} / ${TOUR_PHOTOS}`;
+    if (stageEl.textContent !== stage) stageEl.textContent = stage;
+    if (!sliderHeld && Number(slider.value) !== n) slider.value = String(n);
+    hero.dataset.photo = String(n);
+    hero.dataset.stage = stage;
+    return n;
+  }
+
+  if (reducedMotion) {
+    /* Static hero; slider steps the poster photo, no animation. */
+    const show = (n) => {
+      poster.src = tourSrc(n - 1);
+      renderMeta(n - 1);
+      bar.style.transform = `scaleX(${(n - 1) / (TOUR_PHOTOS - 1)})`;
+      hero.dataset.progress = ((n - 1) / (TOUR_PHOTOS - 1)).toFixed(3);
+    };
+    slider.addEventListener("input", () => show(Number(slider.value)));
+    show(1);
+    window.__tour = {
+      get photoIndex() { return Number(slider.value) - 1; },
+      get loadedCount() { return loadedCount; },
+      get progress() { return (Number(slider.value) - 1) / (TOUR_PHOTOS - 1); },
+      photoCount: TOUR_PHOTOS,
+    };
+    return;
+  }
+
+  document.documentElement.classList.add("tour-on");
+  const ctx = canvas.getContext("2d");
 
   function sizeCanvas() {
     const rect = canvas.getBoundingClientRect();
@@ -237,63 +290,71 @@ function initHeroScroll() {
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
-      drawnIndex = -1;
+      drawnKey = "";
     }
   }
 
   function nearestLoaded(want) {
-    if (frames[want]) return want;
-    for (let d = 1; d < ORBIT_FRAMES; d++) {
-      if (want - d >= 0 && frames[want - d]) return want - d;
-      if (want + d < ORBIT_FRAMES && frames[want + d]) return want + d;
+    if (photos[want]) return want;
+    for (let d = 1; d < TOUR_PHOTOS; d++) {
+      if (want - d >= 0 && photos[want - d]) return want - d;
+      if (want + d < TOUR_PHOTOS && photos[want + d]) return want + d;
     }
     return -1;
   }
 
-  function draw(p) {
-    const want = Math.round(clamp01(p) * (ORBIT_FRAMES - 1));
-    const idx = nearestLoaded(want);
-    if (idx === -1) return;
-    sizeCanvas();
-    if (idx === drawnIndex) return;
-    const img = frames[idx];
+  function drawPhoto(img, alpha, zoom) {
     const cw = canvas.width, ch = canvas.height;
-    ctx.fillStyle = "#232323";
-    ctx.fillRect(0, 0, cw, ch);
+    ctx.globalAlpha = alpha;
     if (cw / ch < 0.9) {
-      /* Portrait: full cover would crop the car to a sliver and
-         width-fit leaves it tiny, so scale up 1.45x and let the
-         focal point track the car as it orbits (front three-quarter
-         sits right of centre, rear three-quarter left). */
-      const dw = cw * 1.45;
+      /* Portrait: 4:3 photos at 1.3x width, centred high, so cars
+         and interiors stay readable instead of cover-cropping to
+         a centre sliver. Dark ground fills top/bottom. */
+      const dw = cw * 1.3 * zoom;
       const dh = dw * img.naturalHeight / img.naturalWidth;
-      const focalX = 0.62 - 0.24 * clamp01(p);
-      ctx.drawImage(img, cw / 2 - focalX * dw, ch * 0.4 - dh / 2, dw, dh);
+      ctx.drawImage(img, (cw - dw) / 2, ch * 0.42 - dh / 2, dw, dh);
     } else {
-      /* Cover crop, focal point on the car (centre, slightly low). */
       const srcRatio = img.naturalWidth / img.naturalHeight;
       let sw, sh;
       if (cw / ch > srcRatio) { sw = img.naturalWidth; sh = sw * ch / cw; }
       else { sh = img.naturalHeight; sw = sh * cw / ch; }
+      sw /= zoom; sh /= zoom;
       const sx = Math.min(img.naturalWidth - sw, Math.max(0, 0.5 * img.naturalWidth - sw / 2));
-      const sy = Math.min(img.naturalHeight - sh, Math.max(0, 0.55 * img.naturalHeight - sh / 2));
+      const sy = Math.min(img.naturalHeight - sh, Math.max(0, 0.52 * img.naturalHeight - sh / 2));
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
     }
-    drawnIndex = idx;
+    ctx.globalAlpha = 1;
+  }
+
+  function draw(p) {
+    const pos = clamp01(p) * (TOUR_PHOTOS - 1);
+    const base = Math.min(TOUR_PHOTOS - 1, Math.floor(pos));
+    const frac = pos - base;
+    const idxA = nearestLoaded(base);
+    if (idxA === -1) return;
+    const idxB = base + 1 < TOUR_PHOTOS ? nearestLoaded(base + 1) : idxA;
+    const key = `${idxA}|${idxB}|${frac.toFixed(3)}|${canvas.width}x${canvas.height}`;
+    sizeCanvas();
+    if (key === drawnKey) return;
+    drawnKey = key;
+    ctx.fillStyle = "#232323";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawPhoto(photos[idxA], 1, 1 + frac * 0.04);
+    if (idxB !== idxA && frac > 0.001) drawPhoto(photos[idxB], frac, 1 + (frac - 1) * 0.04);
     canvas.classList.add("is-ready");
-    hero.dataset.frame = String(idx + 1);
+    renderMeta(pos);
   }
 
   function renderCopy(p) {
-    const copyOut = fadeBetween(p, 0.1, 0.42);
+    const copyOut = fadeBetween(p, 0.012, 0.07);
     inner.style.opacity = String(1 - copyOut);
     inner.style.transform = `translateY(${copyOut * -46}px)`;
     inner.classList.toggle("is-gone", copyOut > 0.95);
-    const endIn = fadeBetween(p, 0.82, 0.98);
+    const endIn = fadeBetween(p, 0.94, 0.995);
     endPill.style.opacity = String(endIn);
     endPill.style.transform = `translateY(${(1 - endIn) * 16}px)`;
     endPill.classList.toggle("is-on", endIn > 0.6);
-    cue.style.opacity = String(1 - fadeBetween(p, 0.02, 0.16));
+    cue.style.opacity = String(1 - fadeBetween(p, 0.004, 0.03));
     bar.style.transform = `scaleX(${p})`;
     hero.dataset.progress = p.toFixed(3);
   }
@@ -301,13 +362,13 @@ function initHeroScroll() {
   function tick() {
     rafId = null;
     const diff = target - display;
-    if (Math.abs(diff) < 0.0006) {
+    if (Math.abs(diff) < 0.0004) {
       display = target;
       draw(display);
       renderCopy(display);
       return;
     }
-    display += diff * 0.16;
+    display += diff * 0.18;
     draw(display);
     renderCopy(display);
     rafId = requestAnimationFrame(tick);
@@ -319,30 +380,46 @@ function initHeroScroll() {
     if (travel <= 0) return 0;
     return clamp01(-hero.getBoundingClientRect().top / travel);
   }
+  function scrollToProgress(p) {
+    const travel = hero.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: hero.offsetTop + clamp01(p) * travel, behavior: "instant" });
+    target = scrollProgress();
+    kick();
+  }
+
+  slider.addEventListener("pointerdown", () => { sliderHeld = true; });
+  window.addEventListener("pointerup", () => { sliderHeld = false; });
+  slider.addEventListener("input", () => {
+    const n = Number(slider.value);
+    renderMeta(n - 1);
+    scrollToProgress((n - 1) / (TOUR_PHOTOS - 1));
+  });
 
   function preload() {
     const saveData = navigator.connection && navigator.connection.saveData;
     const stride = saveData ? 3 : 6;
-    const order = [0, ORBIT_FRAMES - 1];
-    for (let i = stride; i < ORBIT_FRAMES; i += stride) order.push(i);
-    if (!saveData) for (let i = 1; i < ORBIT_FRAMES; i++) if (!order.includes(i)) order.push(i);
+    const order = [0, TOUR_PHOTOS - 1, ...TOUR_STAGES.map(([from]) => from - 1)];
+    for (let i = stride; i < TOUR_PHOTOS; i += stride) order.push(i);
+    if (!saveData) for (let i = 1; i < TOUR_PHOTOS; i++) order.push(i);
+    const seen = new Set();
+    const queue = order.filter((i) => !seen.has(i) && seen.add(i));
     let next = 0, active = 0;
     const pump = () => {
-      while (active < 6 && next < order.length) {
-        const i = order[next++];
+      while (active < 6 && next < queue.length) {
+        const i = queue[next++];
         active++;
         const img = new Image();
         img.decoding = "async";
         img.onload = () => {
-          frames[i] = img;
+          photos[i] = img;
           loadedCount++;
           active--;
-          drawnIndex = -1; /* a nearer frame may now exist */
+          drawnKey = ""; /* a nearer photo may now exist */
           draw(display);
           pump();
         };
         img.onerror = () => { active--; pump(); };
-        img.src = orbitSrc(i);
+        img.src = tourSrc(i);
       }
     };
     pump();
@@ -358,11 +435,10 @@ function initHeroScroll() {
       kick();
     });
   }, { passive: true });
-  window.addEventListener("resize", () => { drawnIndex = -1; draw(display); });
+  window.addEventListener("resize", () => { drawnKey = ""; draw(display); });
 
-  /* ?orbit=50 deep-links a scrub state (screenshots / testing):
-     jump the scroll position, snap the display value to it. */
-  const startParam = new URLSearchParams(location.search).get("orbit");
+  /* ?tour=50 deep-links a scrub state (screenshots / testing). */
+  const startParam = new URLSearchParams(location.search).get("tour");
   if (startParam !== null && !Number.isNaN(Number(startParam))) {
     const p = clamp01(Number(startParam) / 100);
     const travel = hero.offsetHeight - window.innerHeight;
@@ -373,13 +449,15 @@ function initHeroScroll() {
   }
   draw(display);
   renderCopy(display);
+  renderMeta(display * (TOUR_PHOTOS - 1));
   preload();
 
-  window.__orbit = {
-    get frameIndex() { return drawnIndex; },
+  window.__tour = {
+    get photoIndex() { return Math.round(display * (TOUR_PHOTOS - 1)); },
     get loadedCount() { return loadedCount; },
     get progress() { return display; },
-    frameCount: ORBIT_FRAMES,
+    photoCount: TOUR_PHOTOS,
+    setProgress(p) { scrollToProgress(p); },
   };
 }
 
@@ -422,9 +500,9 @@ if (new URLSearchParams(location.search).has("selftest")) {
   t.push("calc-monthly=" + m.monthly.toFixed(2));
   t.push("calc-zero-apr=" + monthlyPayment(24000, 0, 48, 0).monthly.toFixed(2));
   t.push("calc-full-deposit=" + monthlyPayment(42999, 42999, 48, 9.9).monthly.toFixed(2));
-  t.push("orbit-on=" + document.documentElement.classList.contains("orbit-on"));
-  t.push("orbit-frames=" + (window.__orbit ? window.__orbit.frameCount : "none"));
-  t.push("orbit-progress=" + (window.__orbit ? window.__orbit.progress.toFixed(3) : "none"));
+  t.push("tour-on=" + document.documentElement.classList.contains("tour-on"));
+  t.push("tour-photos=" + (window.__tour ? window.__tour.photoCount : "none"));
+  t.push("tour-progress=" + (window.__tour ? window.__tour.progress.toFixed(3) : "none"));
   t.push("overflow-x=" + (document.documentElement.scrollWidth - window.innerWidth));
   const pre = document.createElement("pre");
   pre.id = "selftest";
