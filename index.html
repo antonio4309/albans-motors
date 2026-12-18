@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Albans Motors — Premium Car Sales, Hatfield</title>
+<meta name="description" content="Albans Motors, Hatfield. Premium used cars including the 2023 BMW Z4 M40i. Open 08:00–20:00 every day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#lot">Skip to the cars</a>
+
+<header class="topbar">
+  <a class="logo" href="#top" aria-label="Albans Motors home">
+    <span class="logo-name">ALBANS MOTORS</span>
+    <span class="logo-sub">PREMIUM CAR SALES</span>
+  </a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#lot">The lot</a>
+    <a href="#finder">Finder</a>
+    <a href="#compare">Compare</a>
+    <a href="#calculator">Monthly cost</a>
+  </nav>
+  <a class="btn btn-gold btn-small" href="tel:+441727620163">01727 620163</a>
+</header>
+
+<main id="top">
+
+  <!-- 1 · HERO — scroll orbits the Z4 (72-frame scroll-video).
+       No-JS / reduced-motion: static poster frame, normal-height hero.
+       JS + motion OK adds .orbit-on: tall track, sticky stage, canvas scrub. -->
+  <section class="hero" id="hero" aria-label="Featured car: 2023 BMW Z4 M40i">
+    <div class="hero-stage">
+      <div class="hero-media">
+        <img id="heroPoster" src="assets/frames/frame-001.webp" alt="2023 BMW Z4 M40i in the Albans Motors showroom" fetchpriority="high">
+        <canvas id="heroCanvas" aria-hidden="true"></canvas>
+        <div class="hero-shade" aria-hidden="true"></div>
+      </div>
+      <div class="wrap hero-inner" id="heroInner">
+        <p class="hero-kicker">Now on the lot in Hatfield</p>
+        <h1>The Z4 M40i<br>is waiting.</h1>
+        <p class="hero-line">2023 BMW Z4 3.0 M40i Auto sDrive. One owner, full BMW history, 8,100 miles.</p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href="https://albansmotors.co.uk/get-car-details?stockId=94207">See the Z4 — £42,999</a>
+          <a class="btn btn-ghost" href="#lot">Browse the lot</a>
+        </div>
+        <ul class="hero-specs" aria-label="Key figures">
+          <li><strong>4.5s</strong><span>0–62 mph</span></li>
+          <li><strong>2,998cc</strong><span>Petrol auto</span></li>
+          <li><strong>£200</strong><span>Reserves it</span></li>
+          <li><strong>28/04/2027</strong><span>MOT until</span></li>
+        </ul>
+      </div>
+      <a class="hero-end" id="heroEnd" href="https://albansmotors.co.uk/get-car-details?stockId=94207">
+        <strong>£42,999</strong><span>£200 reserves it — full details</span>
+      </a>
+      <a class="scroll-cue" id="scrollCue" href="#lot" aria-label="Scroll down to walk around the Z4, then on to the lot"><span>Scroll — walk around it</span><i aria-hidden="true"></i></a>
+      <div class="orbit-progress" aria-hidden="true"><i id="orbitBar"></i></div>
+    </div>
+  </section>
+
+  <!-- 2 · THE LOT -->
+  <section class="section" id="lot">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Welcome to the lot</h2>
+        <p>Nine cars, all automatic, all photographed as they stand. Tap any car for its full details on albansmotors.co.uk.</p>
+      </div>
+      <div class="lot-grid" id="lotGrid"></div>
+      <noscript><p class="noscript">The car list needs JavaScript here — see the full stock at <a href="https://albansmotors.co.uk">albansmotors.co.uk</a> or call <a href="tel:+441727620163">01727 620163</a>.</p></noscript>
+    </div>
+  </section>
+
+  <!-- 3 · COMBINATION FINDER -->
+  <section class="section section-panel" id="finder">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Set the combination.<br>We&rsquo;ll pull the car.</h2>
+        <p>Dial in your budget, mileage and fuel. The lot answers live.</p>
+      </div>
+      <div class="finder">
+        <div class="finder-controls">
+          <div class="control">
+            <label for="budgetRange">Budget up to <output id="budgetOut" for="budgetRange">£45,000</output></label>
+            <input type="range" id="budgetRange" min="20000" max="45000" step="500" value="45000">
+          </div>
+          <div class="control">
+            <label for="milesRange">Mileage under <output id="milesOut" for="milesRange">50,000 miles</output></label>
+            <input type="range" id="milesRange" min="10000" max="50000" step="1000" value="50000">
+          </div>
+          <div class="control">
+            <span class="control-label" id="fuelLabel">Fuel</span>
+            <div class="pills" role="group" aria-labelledby="fuelLabel" id="fuelPills">
+              <button type="button" class="pill is-on" data-fuel="any" aria-pressed="true">Any</button>
+              <button type="button" class="pill" data-fuel="petrol" aria-pressed="false">Petrol</button>
+              <button type="button" class="pill" data-fuel="diesel" aria-pressed="false">Diesel</button>
+              <button type="button" class="pill" data-fuel="electric" aria-pressed="false">Electric</button>
+              <button type="button" class="pill" data-fuel="hybrid" aria-pressed="false">Hybrid</button>
+            </div>
+          </div>
+          <p class="finder-count" id="finderCount" role="status"></p>
+        </div>
+        <div class="finder-results" id="finderResults"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · COMPARE -->
+  <section class="section" id="compare">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Pick two. Settle it.</h2>
+        <p>Any two cars from the lot, side by side, with the verdict underneath.</p>
+      </div>
+      <div class="compare-pickers">
+        <div class="control">
+          <label for="compareA">First car</label>
+          <select id="compareA"></select>
+        </div>
+        <div class="compare-vs" aria-hidden="true">vs</div>
+        <div class="control">
+          <label for="compareB">Second car</label>
+          <select id="compareB"></select>
+        </div>
+      </div>
+      <div class="compare-grid" id="compareGrid"></div>
+      <ul class="verdict" id="verdict" aria-live="polite"></ul>
+    </div>
+  </section>
+
+  <!-- 5 · MONTHLY COST -->
+  <section class="section section-panel" id="calculator">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>What it costs a month</h2>
+        <p>Move the sliders. The figure follows.</p>
+      </div>
+      <div class="calc">
+        <div class="calc-controls">
+          <div class="control">
+            <label for="calcCar">Car</label>
+            <select id="calcCar"></select>
+          </div>
+          <div class="control">
+            <label for="depositRange">Deposit <output id="depositOut" for="depositRange">£5,000</output></label>
+            <input type="range" id="depositRange" min="0" max="20000" step="250" value="5000">
+          </div>
+          <div class="control">
+            <label for="termRange">Term <output id="termOut" for="termRange">48 months</output></label>
+            <input type="range" id="termRange" min="12" max="60" step="6" value="48">
+          </div>
+          <div class="control">
+            <label for="aprRange">APR <output id="aprOut" for="aprRange">9.9%</output></label>
+            <input type="range" id="aprRange" min="0" max="19.9" step="0.1" value="9.9">
+          </div>
+        </div>
+        <div class="calc-result">
+          <p class="calc-monthly"><span id="monthlyOut">£0</span><small>per month</small></p>
+          <dl class="calc-rows">
+            <div><dt>Car price</dt><dd id="calcPrice">—</dd></div>
+            <div><dt>Amount of credit</dt><dd id="calcCredit">—</dd></div>
+            <div><dt>Total payable</dt><dd id="calcTotal">—</dd></div>
+          </dl>
+          <p class="calc-note">Illustrative estimate only — not a finance offer, quote or approval. Your actual rate and terms depend on the lender and your circumstances. Ask us on <a href="tel:+441727620163">01727 620163</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · Z4 CHAPTERS + GALLERY + CTA -->
+  <section class="chapters" id="z4" aria-label="The Z4 in detail">
+    <div class="chapters-sticky">
+      <img class="chapter-img is-on" data-chapter="0" src="https://media.dealershub.co.uk/dealershub/stock/stock-images/49/94207/VehicleImages/76e048a96534431cb0a9fdb46e222804.jpg/w=1280,h=960,fit=contain" alt="2023 BMW Z4 M40i at Albans Motors">
+      <img class="chapter-img" data-chapter="1" src="https://media.dealershub.co.uk/dealershub/stock/stock-images/49/94207/VehicleImages/4fab4b3805a0467da7724776471cd1b6.jpg/w=1280,h=960,fit=contain" alt="" loading="lazy">
+      <img class="chapter-img" data-chapter="2" src="https://media.dealershub.co.uk/dealershub/stock/stock-images/49/94207/VehicleImages/c47923af02814e8cbd242034f7411592.jpg/w=1280,h=960,fit=contain" alt="" loading="lazy">
+      <img class="chapter-img" data-chapter="3" src="https://media.dealershub.co.uk/dealershub/stock/stock-images/49/94207/VehicleImages/eb1a5db216dc4690952884ba3b2fce50.jpg/w=1280,h=960,fit=contain" alt="" loading="lazy">
+      <div class="chapters-shade" aria-hidden="true"></div>
+      <div class="wrap chapters-copy">
+        <div class="chapter-text is-on" data-chapter="0">
+          <h2>One owner.<br>Full BMW history.</h2>
+          <p>8,100 miles from new, grey over 19-inch alloys.</p>
+        </div>
+        <div class="chapter-text" data-chapter="1">
+          <h2>Technology and<br>Comfort packs.</h2>
+          <p>Head-up display, Harman Kardon, heated steering wheel.</p>
+        </div>
+        <div class="chapter-text" data-chapter="2">
+          <h2>Reversing camera.<br>Ready to drive.</h2>
+          <p>MOT until 28 April 2027. Nothing to sort, just keys.</p>
+        </div>
+        <div class="chapter-text" data-chapter="3">
+          <h2>Still on the lot.</h2>
+          <p>£42,999 — or £200 reserves it while you decide.</p>
+        </div>
+      </div>
+      <div class="chapter-dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="chapter-steps" aria-hidden="true">
+      <div class="chapter-step" data-step="0"></div>
+      <div class="chapter-step" data-step="1"></div>
+      <div class="chapter-step" data-step="2"></div>
+      <div class="chapter-step" data-step="3"></div>
+    </div>
+  </section>
+
+  <section class="section" id="gallery">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>The Z4, frame by frame</h2>
+        <p>Every angle we photographed. The full set lives on its details page.</p>
+      </div>
+      <div class="gallery" id="galleryGrid"></div>
+      <div class="final-cta">
+        <h2>Come and stand next to it.</h2>
+        <p>Albans Motors, 317 St Albans Road West, Hatfield AL10 9RJ.<br>Open 08:00–20:00, every day.</p>
+        <div class="hero-actions">
+          <a class="btn btn-reserve" href="https://albansmotors.co.uk/get-car-details?stockId=94207">Reserve the Z4 for £200</a>
+          <a class="btn btn-ghost" href="tel:+441727620163">Call 01727 620163</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <a class="logo" href="#top" aria-label="Albans Motors home">
+      <span class="logo-name">ALBANS MOTORS</span>
+      <span class="logo-sub">PREMIUM CAR SALES</span>
+    </a>
+    <p>317 St Albans Road West, Hatfield AL10 9RJ · <a href="tel:+441727620163">01727 620163</a> · Open 08:00–20:00 every day</p>
+    <p class="footer-small">Preview rebuild concept. Car photos and details from albansmotors.co.uk; prices and availability as listed there. Monthly figures are illustrative estimates only, not a finance offer.</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
